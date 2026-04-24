@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 图片生成器 - DMXAPI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>🎨 AI 图片生成器</h1>
+            <p class="subtitle">基于 DMXAPI 的智能图片生成与编辑服务</p>
+        </header>
+
+        <!-- API Key 设置 -->
+        <div class="card api-key-section">
+            <div class="section-title">
+                <span class="icon">🔑</span>
+                <span>API 配置</span>
+            </div>
+            <div class="form-group">
+                <input type="password" id="apiKey" placeholder="请输入您的 DMXAPI Key（sk-...）" class="input-full">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="saveApiKey"> 保存到本地（仅本地存储）
+                </label>
+            </div>
+        </div>
+
+        <!-- 模式切换 -->
+        <div class="mode-switch">
+            <button class="mode-btn active" data-mode="generate">
+                <span class="icon">✨</span>
+                <span>文生图</span>
+            </button>
+            <button class="mode-btn" data-mode="edit">
+                <span class="icon">🖌️</span>
+                <span>图片编辑</span>
+            </button>
+        </div>
+
+        <!-- 文生图面板 -->
+        <div id="generatePanel" class="panel active">
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">💬</span>
+                    <span>图片描述</span>
+                </div>
+                <textarea id="prompt" placeholder="请详细描述您想要生成的图片内容，例如：一只可爱的橘猫坐在窗台上，阳光洒在身上，背景是城市天际线..." rows="4"></textarea>
+                <div class="prompt-actions">
+                    <button id="enhancePrompt" class="btn-secondary">✨ 优化提示词</button>
+                    <span class="char-count"><span id="promptLength">0</span> 字符</span>
+                </div>
+            </div>
+
+            <!-- 模型选择 -->
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">🤖</span>
+                    <span>选择模型</span>
+                </div>
+                <div class="model-selector">
+                    <div class="model-presets" id="modelPresets">
+                        <!-- 动态生成 -->
+                    </div>
+                    <div class="custom-model">
+                        <label>或输入自定义模型：</label>
+                        <input type="text" id="customModel" placeholder="例如：gpt-image-2">
+                    </div>
+                    <div class="model-hint">
+                        <span class="hint-icon">💡</span>
+                        <span>可用模型：gpt-image-1.5, gpt-image-1, gpt-image-1-mini, dall-e-3</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 尺寸设置 -->
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">📐</span>
+                    <span>图片尺寸</span>
+                </div>
+                
+                <!-- 比例选择 -->
+                <div class="size-section">
+                    <label class="subsection-title">选择比例</label>
+                    <div class="ratio-grid" id="ratioGrid">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 分辨率选择 -->
+                <div class="size-section">
+                    <label class="subsection-title">选择分辨率</label>
+                    <div class="resolution-options" id="resolutionOptions">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 自定义尺寸 -->
+                <div class="size-section">
+                    <label class="subsection-title">自定义尺寸（可选）</label>
+                    <div class="custom-size-inputs">
+                        <div class="size-input-group">
+                            <span class="size-label">W</span>
+                            <input type="number" id="customWidth" placeholder="宽度" min="64" max="2048">
+                        </div>
+                        <button class="link-btn" id="linkSize" title="锁定比例">🔗</button>
+                        <div class="size-input-group">
+                            <span class="size-label">H</span>
+                            <input type="number" id="customHeight" placeholder="高度" min="64" max="2048">
+                        </div>
+                        <span class="size-unit">PX</span>
+                    </div>
+                </div>
+
+                <!-- 尺寸预览 -->
+                <div class="size-preview">
+                    <span>最终尺寸：</span>
+                    <strong id="finalSize">1024x1024</strong>
+                </div>
+            </div>
+
+            <!-- 高级选项 -->
+            <div class="card">
+                <div class="section-title toggle-header" id="advancedToggle">
+                    <span class="icon">⚙️</span>
+                    <span>高级选项</span>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div class="advanced-options" id="advancedOptions" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>生成数量</label>
+                            <select id="imageCount">
+                                <option value="1">1 张</option>
+                                <option value="2">2 张</option>
+                                <option value="4">4 张</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>图片质量</label>
+                            <select id="quality">
+                                <option value="auto">自动</option>
+                                <option value="high">高</option>
+                                <option value="medium">中</option>
+                                <option value="low">低</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>输出格式</label>
+                            <select id="outputFormat">
+                                <option value="png">PNG</option>
+                                <option value="jpeg">JPEG</option>
+                                <option value="webp">WebP</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>背景透明</label>
+                            <select id="background">
+                                <option value="auto">自动</option>
+                                <option value="transparent">透明</option>
+                                <option value="opaque">不透明</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 生成按钮 -->
+            <button id="generateBtn" class="btn-primary btn-large">
+                <span class="icon">🚀</span>
+                <span>开始生成</span>
+            </button>
+        </div>
+
+        <!-- 图片编辑面板 -->
+        <div id="editPanel" class="panel">
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">📤</span>
+                    <span>上传图片</span>
+                </div>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-placeholder">
+                        <span class="upload-icon">📁</span>
+                        <p>点击或拖拽上传图片</p>
+                        <p class="upload-hint">支持 PNG、JPG、WebP 格式，最多 16 张</p>
+                    </div>
+                    <input type="file" id="imageUpload" accept="image/*" multiple hidden>
+                </div>
+                <div class="upload-preview" id="uploadPreview"></div>
+            </div>
+
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">💬</span>
+                    <span>编辑指令</span>
+                </div>
+                <textarea id="editPrompt" placeholder="请描述您希望对图片进行的修改，例如：将背景换成海边日落，给人物添加墨镜..." rows="4"></textarea>
+            </div>
+
+            <div class="card">
+                <div class="section-title">
+                    <span class="icon">🤖</span>
+                    <span>选择模型</span>
+                </div>
+                <div class="model-selector">
+                    <div class="model-presets" id="editModelPresets"></div>
+                    <div class="custom-model">
+                        <label>或输入自定义模型：</label>
+                        <input type="text" id="editCustomModel" placeholder="例如：gpt-image-2">
+                    </div>
+                </div>
+            </div>
+
+            <button id="editBtn" class="btn-primary btn-large">
+                <span class="icon">🎨</span>
+                <span>开始编辑</span>
+            </button>
+        </div>
+
+        <!-- 生成结果 -->
+        <div class="card result-section" id="resultSection" style="display: none;">
+            <div class="section-title">
+                <span class="icon">🖼️</span>
+                <span>生成结果</span>
+            </div>
+            <div class="result-grid" id="resultGrid"></div>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="card history-section">
+            <div class="section-title">
+                <span class="icon">📜</span>
+                <span>历史记录</span>
+                <button id="refreshHistory" class="btn-icon">🔄</button>
+            </div>
+            <div class="history-grid" id="historyGrid"></div>
+        </div>
+
+        <!-- 加载遮罩 -->
+        <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <p id="loadingText">正在生成图片...</p>
+                <p class="loading-hint">这可能需要 10-60 秒，请耐心等待</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
